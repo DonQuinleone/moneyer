@@ -1,0 +1,75 @@
+{{define "base"}}<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} - Moneyer</title>
+<link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<link rel="stylesheet" href="/theme.css" id="theme">
+<script type="module" src="{{asset "js/app.js"}}"></script>
+{{block "head" .}}{{end}}
+</head>
+<body{{if .User.ID}} data-home="/c/{{.Next}}"{{if .Prefs.Bool "keyboard.on"}}{{range shortcuts}}{{if ne .Key "keyboard.on"}} data-key-{{.Name}}="{{$.Prefs.Get .Key}}"{{end}}{{end}}{{end}}{{end}}>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="brand" href="/">Moneyer</a>
+{{if .User.ID}}<nav aria-label="Main">
+<a href="/c/{{.Next}}"{{if eq .Name "collection"}} aria-current="page"{{end}}>Collection</a>
+<a href="/c/{{.Next}}/statistics"{{if eq .Name "statistics"}} aria-current="page"{{end}}>Statistics</a>
+<a href="/c/{{.Next}}/transfer"{{if eq .Name "transfer"}} aria-current="page"{{end}}>Import and export</a>
+{{if .User.Admin}}<a href="/admin/users"{{if eq .Name "admin"}} aria-current="page"{{end}}>Administration</a>{{end}}
+</nav>
+<div class="me"><a href="/settings/appearance"{{if eq .Name "settings"}} aria-current="page"{{end}}>Settings</a>
+<form method="post" action="/sign-out"><button class="plain">Sign out</button></form></div>{{end}}
+</header>
+<main id="main" tabindex="-1">
+<div id="said" role="status">{{with .Flash}}<p class="flash">{{.}}</p>{{end}}</div>
+{{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+{{template "content" .}}
+</main>
+{{if .User.ID}}<dialog id="keys" aria-labelledby="keys-title"><h2 id="keys-title">Shortcuts</h2><dl></dl><form method="dialog"><button>Close</button></form></dialog>{{end}}
+</body>
+</html>
+{{end}}
+
+{{define "face"}}{{$p := .Coin.Picture .Prefer}}{{$k := coinsize .Coin}}{{if $p}}<img class="coin {{$k}}" src="/photo/{{$p.ID}}?size={{or .Size 640}}" alt="{{.Alt}}" loading="lazy" width="{{$p.Width}}" height="{{$p.Height}}">{{else}}<span class="coin blank {{$k}}"{{if .Alt}} role="img" aria-label="{{.Alt}}"{{else}} aria-hidden="true"{{end}}><span>{{.Coin.Face}}</span></span>{{end}}{{end}}
+
+{{define "input"}}{{$id := printf "f-%s" .Name}}<div class="field{{if .Error}} wrong{{end}}{{if eq .Kind 1}} long{{end}}">
+<label for="{{$id}}">{{.Label}}{{if .Unit}} <span class="unit">({{.Unit}})</span>{{end}}</label>
+{{if .Options}}<select id="{{$id}}" name="{{.Name}}"><option value="">Not recorded</option>{{$v := .Value}}{{range .Options}}<option value="{{.Value}}"{{if eq .Value $v}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+{{else if eq .Kind 1}}<textarea id="{{$id}}" name="{{.Name}}" rows="3"{{with .Hint}} placeholder="{{.}}"{{end}}{{if .Error}} aria-invalid="true" aria-describedby="{{$id}}-e"{{end}}>{{.Value}}</textarea>
+{{else}}<input id="{{$id}}" name="{{.Name}}" value="{{.Value}}"{{with .Hint}} placeholder="{{.}}"{{end}} autocomplete="off"{{if or (eq .Kind 2) (eq .Kind 3) (eq .Kind 4)}} inputmode="{{if eq .Kind 2}}text{{else}}decimal{{end}}"{{else if eq .Kind 5}} type="date"{{else}} data-known="{{.Key}}"{{end}}{{if .Error}} aria-invalid="true" aria-describedby="{{$id}}-e"{{end}}>{{end}}
+{{with .Error}}<p class="error" id="{{$id}}-e">{{.}}</p>{{end}}</div>{{end}}
+
+{{define "trade"}}<fieldset class="trade"><legend class="hidden">Purchase or sale</legend>
+<input type="hidden" name="trade_id" value="{{.T.ID}}"><input type="hidden" name="trade_grade" value="{{.T.Grade}}">
+<div class="grid">
+<label>Kind<select name="trade_action"><option value="buy"{{if eq .T.Action "buy"}} selected{{end}}>Bought</option><option value="sell"{{if eq .T.Action "sell"}} selected{{end}}>Sold</option><option value="auction"{{if eq .T.Action "auction"}} selected{{end}}>Unsold at auction</option></select></label>
+<label>Date<input type="date" name="trade_date" value="{{.T.Date}}"></label>
+<label>Price<input name="trade_price" inputmode="decimal" value="{{if .T.Price}}{{money .T.Price ""}}{{end}}"></label>
+<label>Postage<input name="trade_shipping" inputmode="decimal" value="{{if .T.Shipping}}{{money .T.Shipping ""}}{{end}}"></label>
+<label>Total paid<input name="trade_total" inputmode="decimal" value="{{if .T.Total}}{{money .T.Total ""}}{{end}}"></label>
+<label>Currency<input name="trade_currency" maxlength="3" value="{{or .T.Currency .Currency}}"></label>
+<label>With<input name="trade_party" value="{{.T.Party}}"></label>
+<label>Place<input name="trade_place" value="{{.T.Place}}"></label>
+<label>Invoice or lot<input name="trade_lot" value="{{.T.Lot}}"></label>
+<label>Quantity<input name="trade_quantity" inputmode="numeric" value="{{if .T.Quantity}}{{.T.Quantity}}{{end}}"></label>
+<label>Web address<input name="trade_url" value="{{.T.URL}}"></label>
+<label>Note<input name="trade_note" value="{{.T.Note}}"></label>
+</div></fieldset>{{end}}
+
+{{define "trades"}}{{range .Trades}}<div><dt>{{if eq .Action "sell"}}Sold{{else if eq .Action "auction"}}Unsold{{else}}Bought{{end}}</dt><dd>{{with date .Date}}{{.}}{{end}}{{if .Paid}}{{if .Date}}, {{end}}{{money .Paid .Currency}}{{end}}{{if and .Total .Price (ne .Total .Price)}} (price {{money .Price .Currency}}){{end}}</dd></div>
+{{with .Party}}<div><dt>With</dt><dd>{{.}}</dd></div>{{end}}{{with .Place}}<div><dt>Place</dt><dd>{{.}}</dd></div>{{end}}{{with .Lot}}<div><dt>Invoice or lot</dt><dd>{{.}}</dd></div>{{end}}{{if .Quantity}}{{if ne .Quantity 1}}<div><dt>Quantity</dt><dd>{{.Quantity}}</dd></div>{{end}}{{end}}{{with .Grade}}<div><dt>Grade then</dt><dd>{{.}}</dd></div>{{end}}{{with .URL}}<div><dt>Web address</dt><dd>{{if link .}}<a href="{{link .}}" rel="noreferrer">{{.}}</a>{{else}}{{.}}{{end}}</dd></div>{{end}}{{with .Note}}<div><dt>Note</dt><dd class="pre">{{.}}</dd></div>{{end}}{{end}}{{end}}
+
+{{define "details"}}{{$c := .Currency}}{{range .Sections}}<section><h2>{{.Label}}</h2><dl>{{range .Rows}}<div><dt>{{.Field.Label}}</dt><dd{{if eq .Field.Kind 1}} class="pre"{{end}}>{{if and (eq .Field.Key "url") (link .Value)}}<a href="{{link .Value}}" rel="noreferrer">{{.Value}}</a>{{else if eq .Field.Key "numista"}}<a href="https://en.numista.com/{{.Value}}" rel="noreferrer">N# {{.Value}}</a>{{else}}{{show .Field.Key .Value $c}}{{end}}</dd></div>{{end}}</dl></section>{{end}}{{end}}
+
+{{define "pictures"}}<div class="field"><label for="ph-obverse">Obverse</label><input id="ph-obverse" type="file" name="photo_obverse" accept="image/jpeg,image/png,image/webp"></div>
+<div class="field"><label for="ph-reverse">Reverse</label><input id="ph-reverse" type="file" name="photo_reverse" accept="image/jpeg,image/png,image/webp"></div>
+<div class="field"><label for="ph-edge">Edge</label><input id="ph-edge" type="file" name="photo_edge" accept="image/jpeg,image/png,image/webp"></div>
+<div class="field"><label for="ph-other">Others</label><input id="ph-other" type="file" name="photo_other" accept="image/jpeg,image/png,image/webp" multiple></div>{{end}}
+
+{{define "lookup"}}<dialog id="look" class="look" aria-labelledby="look-title"><h2 id="look-title">Look up</h2>
+<form class="find"><label>Words<input name="q" type="search"></label><label>Year<input name="year" inputmode="numeric" size="6"></label><button class="primary">Search</button></form>
+<p class="status" role="status"></p><ul class="cands"></ul><div class="issues" hidden><label>Issue<select></select></label><button type="button" class="primary">Use this one</button></div>
+<div class="actions"><button type="button" data-close>Close</button></div><p class="source">Source: Numista</p></dialog>{{end}}

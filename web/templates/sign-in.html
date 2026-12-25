@@ -1,0 +1,7 @@
+{{define "content"}}<div class="narrow"><h1>Sign in</h1>
+{{with .Data.Error}}<p class="problem" role="alert">{{.}}</p>{{end}}
+{{if .Data.SSO}}<p><a class="button primary big" href="/auth/start?next={{.Data.Next}}">Sign in with {{.Data.SSOName}}</a></p>{{end}}
+{{if .Data.Local}}<form method="post" action="/sign-in" class="stack"><input type="hidden" name="next" value="{{.Data.Next}}">
+<label>Username<input name="username" autocomplete="username" autocapitalize="none" required value="{{.Data.Username}}"{{if not .Data.SSO}} autofocus{{end}}></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<button class="{{if not .Data.SSO}}primary {{end}}big">Sign in</button></form>{{end}}</div>{{end}}

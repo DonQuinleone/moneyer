@@ -1,0 +1,16 @@
+{{define "piece"}}<li data-piece><input type="hidden" name="piece" value="{{.P.Index}}">{{with .P.Coin.ID}}<input type="hidden" name="p{{$.P.Index}}.id" value="{{.}}">{{end}}{{range .P.Carry}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+<span class="well small">{{template "face" dict "Coin" .P.Coin "Prefer" "obverse" "Alt" "" "Size" 240}}</span>
+<div class="grid">{{range .P.Inputs}}{{template "input" .}}{{end}}</div>
+<div class="actions">{{if .Numista}}<button type="button" data-look hidden>Look up</button>{{end}}<label class="check"><input type="checkbox" name="p{{.P.Index}}.remove" value="1"><span>Remove<span class="hidden"> {{.P.Coin.Name}}</span></span></label></div></li>{{end}}
+{{define "content"}}{{$d := .Data}}<p class="crumb"><a href="{{$d.Back}}">{{if $d.New}}{{.View.Collection}}{{else}}{{$d.Set.Name}}{{end}}</a></p><h1>{{.Title}}</h1>
+{{with $d.Error}}<p class="problem" role="alert">{{.}}</p>{{end}}
+{{if $d.New}}<form action="{{$d.Action}}" class="find"><label>Start from<select name="from" data-go>{{range $d.Templates}}<option value="{{.Key}}"{{if eq .Key $d.From}} selected{{end}}>{{.Label}}</option>{{end}}{{range $d.Sets}}{{$k := printf "set:%s" .ID}}<option value="{{$k}}"{{if eq $k $d.From}} selected{{end}}>Like {{.Name}}</option>{{end}}</select></label><button class="go">Start</button></form>{{end}}
+<form method="post" enctype="multipart/form-data" action="{{$d.Action}}" class="form" id="set-form" data-warn>
+<div class="grid"><div class="field"><label for="f-title">Name of the set</label><input id="f-title" name="title" value="{{$d.Set.V "title"}}"{{if $d.New}}{{range $d.Templates}}{{if and .Kind (eq .Key $d.From)}} placeholder="{{.Kind}} and year"{{end}}{{end}}{{end}}></div></div>{{range $d.Templates}}{{if and $d.New (eq .Key $d.From)}}<input type="hidden" name="kind" value="{{.Kind}}">{{end}}{{end}}
+<fieldset class="group"><legend>Shared by every piece</legend><div class="grid">{{range $d.Shared}}{{template "input" .}}{{end}}</div><details><summary>More shared details</summary><div class="grid">{{range $d.More}}{{template "input" .}}{{end}}</div></details></fieldset>
+<fieldset class="group"><legend>Pieces</legend><ul class="pieces" data-pieces>{{range $d.Pieces}}{{template "piece" dict "P" . "Numista" $d.Numista}}{{end}}</ul>
+<template>{{template "piece" dict "P" $d.Blank "Numista" $d.Numista}}</template><button type="button" data-add-piece hidden>Add a piece</button>
+{{if $d.Numista}}<label class="check"><input type="checkbox" name="pictures" value="1"><span>Add Numista's photographs to pieces without any</span></label>{{end}}</fieldset>
+<fieldset class="group"><legend>The set</legend><div class="grid">{{range $d.Own}}{{template "input" .}}{{end}}<div class="field"><label for="ph-set">Photographs of the whole set</label><input id="ph-set" type="file" name="photo_set" accept="image/jpeg,image/png,image/webp" multiple></div></div></fieldset>
+{{if .View.Private}}<fieldset class="group"><legend>Buying and selling</legend><div data-trades>{{range $d.Trades}}{{template "trade" dict "T" . "Currency" $d.Currency}}{{end}}</div><button type="button" data-add-trade hidden>Another purchase or sale</button></fieldset>{{end}}
+<div class="actions save"><button class="primary">Save set</button><a class="button" href="{{$d.Back}}">Cancel</a></div></form>{{template "lookup"}}{{end}}

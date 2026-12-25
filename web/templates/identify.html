@@ -1,0 +1,16 @@
+{{define "head"}}<script type="module" src="{{asset "js/camera.js"}}"></script>{{end}}
+{{define "content"}}{{$d := .Data}}{{$p := .Prefs}}<p class="crumb"><a href="/c/{{.View.CollectionID}}">{{.View.Collection}}</a></p><h1>Identify a coin</h1>
+{{if not $d.Key}}<p class="problem">Add a Claude API key in <a href="/settings/services">your settings</a> first.</p>{{else}}
+<div class="cam" id="camera" hidden data-speed="{{$p.Get "camera.speed"}}" data-steady="{{$p.Get "camera.steady"}}" data-mirror="{{$p.Get "camera.mirror"}}" data-cut="{{$p.Get "camera.cut_out"}}" data-sounds="{{$p.Get "camera.sounds"}}" data-post="/c/{{.View.CollectionID}}/identify">
+<div class="view"><video playsinline muted aria-label="Camera"></video><canvas aria-hidden="true"></canvas></div>
+<div class="side"><p class="status" id="state">Starting the camera</p><p class="hidden" id="live" role="status" aria-live="assertive"></p>
+<ol class="steps"><li id="step-obverse" aria-current="step"><strong>Obverse</strong><span>Now</span></li><li id="step-reverse"><strong>Reverse</strong><span>Next</span></li></ol>
+<button type="button" class="primary big" id="take">Capture <kbd aria-hidden="true">Space</kbd></button>
+<div class="actions"><button type="button" id="skip" hidden>Read this face only</button><button type="button" id="again" hidden>Start again</button></div>
+<label>Camera<select id="which"></select></label>
+<label class="check"><input type="checkbox" id="speak"{{if $p.Bool "camera.speak"}} checked{{end}}><span>Speak</span></label>
+<label class="check"><input type="checkbox" id="auto"{{if $p.Bool "camera.auto"}} checked{{end}}><span>Capture automatically</span></label></div></div>
+<p class="problem" id="no-camera" role="alert" hidden></p>
+<details class="add" id="photos" open><summary>Use photographs instead</summary><form method="post" enctype="multipart/form-data" action="/c/{{.View.CollectionID}}/identify" class="stack" data-busy="Reading the coin">
+<label>Obverse<input type="file" name="obverse" accept="image/jpeg,image/png,image/webp" required></label><label>Reverse<input type="file" name="reverse" accept="image/jpeg,image/png,image/webp"></label><button class="primary">Read the coin</button></form></details>
+<p class="source">Photographs are sent to Claude to be read.</p>{{end}}{{end}}

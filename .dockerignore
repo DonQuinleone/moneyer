@@ -1,0 +1,8 @@
+*
+!cmd
+!internal
+!web
+!go.mod
+!go.sum
+!LICENSE
+web/static/js

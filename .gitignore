@@ -1,0 +1,6 @@
+/data/
+/web/static/js/
+/node_modules/
+/moneyer
+/import/
+*.db

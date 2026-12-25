@@ -1,0 +1,1 @@
+{{define "content"}}<h1>{{.Title}}</h1><p>{{.Data.Text}}</p>{{with .Data.Retry}}<p><a class="button" href="{{.}}">Try again</a></p>{{else}}{{if .Path}}<p><a class="button" href="/" data-back>Go back</a></p>{{end}}{{end}}{{end}}

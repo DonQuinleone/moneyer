@@ -1,0 +1,8 @@
+{{define "content"}}<div class="narrow"><h1>Make the first account</h1>
+{{with .Data.Error}}<p class="problem" role="alert">{{.}}</p>{{end}}
+<form method="post" action="/setup" class="stack"><input type="hidden" name="code" value="{{.Data.Code}}">
+<label>Name<input name="name" autocomplete="name" value="{{.Data.Name}}"></label>
+<label>Username<input name="username" autocomplete="username" autocapitalize="none" required value="{{.Data.Username}}"></label>
+<label>Password (at least 12 characters)<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+<label>Password again<input name="again" type="password" autocomplete="new-password" minlength="12" required></label>
+<button class="primary big">Make the account</button></form></div>{{end}}
